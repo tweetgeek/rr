@@ -37,10 +37,21 @@ func readKey(tty *os.File) string {
 	if err != nil || n == 0 {
 		return ""
 	}
-	b := buf[:n]
+	return decodeKey(buf[:n])
+}
 
-	// Multi-byte escape sequences
-	if n >= 3 && b[0] == 0x1b && b[1] == '[' {
+// decodeKey maps one logical keypress (the raw bytes from a single Read) to a
+// key name. Kept separate from readKey so it can be unit-tested without a tty.
+func decodeKey(b []byte) string {
+	n := len(b)
+	if n == 0 {
+		return ""
+	}
+
+	// Multi-byte escape sequences. Arrow keys arrive as CSI (ESC [ x) in normal
+	// mode, or as SS3 (ESC O x) when the terminal is in application cursor-key
+	// mode (DECCKM) — zsh/zle enables this, so both introducers must be handled.
+	if n >= 3 && b[0] == 0x1b && (b[1] == '[' || b[1] == 'O') {
 		switch b[2] {
 		case 'A':
 			return "up"
