@@ -1,7 +1,10 @@
 package tui
 
 import (
+	"strings"
 	"testing"
+
+	"github.com/charmbracelet/lipgloss"
 
 	"rr/internal/models"
 )
@@ -91,6 +94,37 @@ func TestBuildRows_SeparatorLabels(t *testing.T) {
 	}
 	if rows[2].(sepRow).label != "global" {
 		t.Errorf("expected global sep label='global', got %q", rows[2].(sepRow).label)
+	}
+}
+
+// ── viewList layout ──────────────────────────────────────────────────────────
+
+// A command longer than the command column must be truncated, not wrapped:
+// wrapping adds extra terminal lines and breaks the list layout.
+func TestViewList_LongCommandDoesNotWrap(t *testing.T) {
+	long := "cd ansible; ansible-playbook playbooks/cloudflared.yml " +
+		"--tags=cloudflared; ansible-playbook playbooks/caddy.yml --tags=caddyfile; cd .."
+
+	shortM := New([]models.CommandEntry{
+		{Name: "Short", Command: "ls", Scope: models.ScopeLocal},
+	})
+	longM := New([]models.CommandEntry{
+		{Name: "Update Caddy & Cloudflared", Command: long, Scope: models.ScopeLocal},
+	})
+
+	shortLines := strings.Count(shortM.viewList(), "\n")
+	longLines := strings.Count(longM.viewList(), "\n")
+	if longLines != shortLines {
+		t.Errorf("long command wrapped: got %d rendered lines, want %d (same as a short command)",
+			longLines, shortLines)
+	}
+
+	// Every rendered line must also stay within a bounded width.
+	const maxLineWidth = 72 // 2 margin + 24 name + 32 cmd + 1 + badge, with slack
+	for i, line := range strings.Split(strings.TrimRight(longM.viewList(), "\n"), "\n") {
+		if w := lipgloss.Width(line); w > maxLineWidth {
+			t.Errorf("line %d width %d exceeds %d: %q", i, w, maxLineWidth, line)
+		}
 	}
 }
 

@@ -69,8 +69,8 @@ var (
 			Foreground(globalAccent).
 			Bold(true)
 
-	nameCol = lipgloss.NewStyle().Width(24)
-	cmdCol  = lipgloss.NewStyle().Width(32).Foreground(lipgloss.Color("240"))
+	nameCol = lipgloss.NewStyle().Width(nameColWidth)
+	cmdCol  = lipgloss.NewStyle().Width(cmdColWidth).Foreground(lipgloss.Color("240"))
 
 	localBadge  = lipgloss.NewStyle().Foreground(localAccent).Faint(true).Render("local")
 	globalBadge = lipgloss.NewStyle().Foreground(globalAccent).Faint(true).Render("global")
@@ -89,6 +89,33 @@ func (sepRow) rowType()   {}
 // ── Model ─────────────────────────────────────────────────────────────────────
 
 const maxVisible = 14
+
+// Fixed column widths for the list. Values longer than these are truncated
+// (see truncate) rather than wrapped, so each row stays a single line.
+const (
+	nameColWidth = 24
+	cmdColWidth  = 32
+)
+
+// truncate clips s to at most width display cells, replacing the tail with an
+// ellipsis when it does not fit. Without this, lipgloss Width() wraps long
+// names/commands onto extra lines, breaking the list layout.
+func truncate(s string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if lipgloss.Width(s) <= width {
+		return s
+	}
+	if width == 1 {
+		return "…"
+	}
+	r := []rune(s)
+	for len(r) > 0 && lipgloss.Width(string(r))+1 > width {
+		r = r[:len(r)-1]
+	}
+	return string(r) + "…"
+}
 
 type Model struct {
 	rows    []row
@@ -328,8 +355,8 @@ func (m *Model) viewList() string {
 				badge = globalBadge
 				selStyle = globalSelStyle
 			}
-			name := nameCol.Render(shortcut + e.Name)
-			cmd := cmdCol.Render(e.Command)
+			name := nameCol.Render(truncate(shortcut+e.Name, nameColWidth))
+			cmd := cmdCol.Render(truncate(e.Command, cmdColWidth))
 
 			if i == m.cursor {
 				sb.WriteString(selStyle.Render(name+cmd+" "+badge) + "\n")
