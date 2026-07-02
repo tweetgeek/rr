@@ -51,8 +51,8 @@ var (
 	localAccent  = lipgloss.Color("205")
 	globalAccent = lipgloss.Color("69")
 
-	dimStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	sepStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("237"))
+	dimStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
+	sepStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("242"))
 	errorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
 	boldStyle  = lipgloss.NewStyle().Bold(true)
 
@@ -70,10 +70,10 @@ var (
 			Bold(true)
 
 	nameCol = lipgloss.NewStyle().Width(nameColWidth)
-	cmdCol  = lipgloss.NewStyle().Width(cmdColWidth).Foreground(lipgloss.Color("240"))
+	cmdCol  = lipgloss.NewStyle().Width(cmdColWidth).Foreground(lipgloss.Color("250"))
 
-	localBadge  = lipgloss.NewStyle().Foreground(localAccent).Faint(true).Render("local")
-	globalBadge = lipgloss.NewStyle().Foreground(globalAccent).Faint(true).Render("global")
+	localBadge  = lipgloss.NewStyle().Foreground(localAccent).Render("local")
+	globalBadge = lipgloss.NewStyle().Foreground(globalAccent).Render("global")
 )
 
 // ── Row types ─────────────────────────────────────────────────────────────────
@@ -361,7 +361,7 @@ func (m *Model) viewList() string {
 			if i == m.cursor {
 				sb.WriteString(selStyle.Render(name+cmd+" "+badge) + "\n")
 			} else {
-				sb.WriteString("  " + dimStyle.Render(name) + cmd + " " + badge + "\n")
+				sb.WriteString("  " + name + cmd + " " + badge + "\n")
 			}
 		}
 	}
